@@ -114,6 +114,12 @@ void sendeSeite() {
   seite += "<p>Luftfeuchtigkeit: " + String(luftfeuchtigkeit, 1) + " &deg;C</p>";
   seite += "<p>Luftdruck: " + String(luftdruck, 1) + " &deg;C</p>";
   seite += "</body></html>";
+  if (luftfeuchtigkeit < 30 ) {
+    seite += "<p>OBACHT: DIE LUFTFEUCHTIGKEIT IST ZU GERING!!!";
+  }
+  if (luftfeuchtigkeit > 60 ) {
+    seite += "<p>OBACHT: DIE LUFTFEUCHTIGKEIT IST ZU HOCH!!!";
+  }
   server.send(200, "text/html", seite);
 }
 
