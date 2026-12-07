@@ -55,7 +55,12 @@ float luftfeuchtigkeit = 0;        // Prozent relative Luftfeuchte - noch nicht 
 float luftdruck      = 0;        // Hektopascal                  - noch nicht gemessen
 
 unsigned long letzteMessung = 0;
-const unsigned long MESS_ABSTAND = 2000;   // alle 2 Sekunden messen
+const unsigned long MESS_ABSTAND = 500;   // alle 2 Sekunden messen
+const int TASTER_SCHWARZ = 5;   // weiter
+const int TASTER_ROT     = 4;   // zurueck
+
+int menuIndex   = 0;
+int letzterIndex = -1;
 
 // ---------- Eingabe ----------
 sensors_event_t f, t;
@@ -65,31 +70,44 @@ void messen() {
   temperatur = bmp.readTemperature();
   luftdruck = bmp.readPressure()*0.01;
   luftfeuchtigkeit = f.relative_humidity;
-
-
-  // AUFGABE (Stelle 1 von 3): Luftfeuchte und Luftdruck messen
-  // Die Luftfeuchte kommt vom AHT20 und wird anders abgeholt als die
-  // Temperatur vom BMP280:
-  //   sensors_event_t f, t;
-  //   aht.getEvent(&f, &t);
-  //   danach steht der Wert in f.relative_humidity
-  // Den Luftdruck liefert bmp.readPressure() in Pascal.
-  // Rechne ihn in Hektopascal um.
 }
 
+//void zeigeWert (int i){
+  //Serial.print(i);
+  //}
 // ---------- Ausgabe 1: Display ----------
-void zeigeAufDisplay() {
-  display.clearBuffer();
-  display.setFont(u8g2_font_6x10_tf);
-  display.setCursor(0, 10);
-  display.print(temperatur, 1);
-  display.print(" °C");
-  display.setCursor(0, 21);
-  display.print(luftfeuchtigkeit, 1);
-  display.print(" %");
-  display.setCursor(0, 32);
-  display.print(luftdruck, 1);
-  display.print(" hPa");
+void zeigeAufDisplay(int i) {
+  switch(i){
+  case 0:
+    display.clearBuffer();
+    display.setFont(u8g2_font_6x10_tf);
+    display.setCursor(0, 10);
+    display.print("Temperatur: ");
+    display.setCursor(0, 21);
+    display.print(temperatur, 1);
+    display.print(" C");
+    break;
+
+  case 1:
+    display.clearBuffer();
+    display.setFont(u8g2_font_6x10_tf);
+    display.setCursor(0, 10);
+    display.print("Feuchtigkeit: ");
+    display.setCursor(0, 21);
+    display.print(luftfeuchtigkeit, 1);
+    display.print(" %");
+    break;
+
+  case 2:
+    display.clearBuffer();
+    display.setFont(u8g2_font_6x10_tf);
+    display.setCursor(0, 10);
+    display.print("Luftdruck: ");
+    display.setCursor(0, 21);
+    display.print(luftdruck, 1);
+    display.print(" hPa");
+    break;
+  }
 
   display.setFont(u8g2_font_4x6_tf);   // kleine Schrift, damit die Adresse passt
   display.setCursor(0, 46);
@@ -126,6 +144,8 @@ void sendeSeite() {
 void setup() {
   Serial.begin(115200);
   Wire.begin(8, 10);
+  pinMode(TASTER_SCHWARZ, INPUT_PULLUP);
+  pinMode(TASTER_ROT, INPUT_PULLUP);
 
   display.begin();
   display.clearBuffer();
@@ -166,15 +186,29 @@ void setup() {
   server.begin();
 
   messen();
-  zeigeAufDisplay();
+  zeigeAufDisplay(menuIndex);
 }
 
 void loop() {
-  server.handleClient();        // Hat ein Browser angefragt? Dann antworten.
+  server.handleClient();       // Hat ein Browser angefragt? Dann antworten.
+    //Menü switch
+  if (digitalRead(TASTER_SCHWARZ) == LOW) {
+    menuIndex = (menuIndex + 1) % 3;
+    delay(200);
+  }
 
+  if (digitalRead(TASTER_ROT) == LOW) {
+    menuIndex = 0;
+    delay(200);
+  }
+  if (menuIndex != letzterIndex) {
+    //zeigeWert(menuIndex);
+    letzterIndex = menuIndex;
+  }
+  //Messung
   if (millis() - letzteMessung >= MESS_ABSTAND) {
     letzteMessung = millis();
     messen();
-    zeigeAufDisplay();
+    zeigeAufDisplay(menuIndex);
   }
 }
