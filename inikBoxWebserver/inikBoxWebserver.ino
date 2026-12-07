@@ -120,7 +120,17 @@ void zeigeAufDisplay(int i) {
 }
 
 // ---------- Ausgabe 2: Webseite ----------
-// Wird jedes Mal aufgerufen, wenn ein Browser die Adresse der Box oeffnet.
+void weiter() {
+  menuIndex = (menuIndex + 1) % 3;
+
+  server.sendHeader("Location", "/");
+  server.send(303);
+}
+void reset() {
+  menuIndex = 0;
+  server.sendHeader("Location", "/");
+  server.send(303);
+}
 void sendeSeite() {
   String seite = "<!DOCTYPE html><html><head>";
   seite += "<meta charset='utf-8'>";
@@ -132,6 +142,10 @@ void sendeSeite() {
   seite += "<p>Luftfeuchtigkeit: " + String(luftfeuchtigkeit, 1) + " &deg;C</p>";
   seite += "<p>Luftdruck: " + String(luftdruck, 1) + " &deg;C</p>";
   seite += "</body></html>";
+  seite += "<p><a href='/weiter'>Nächste Seite</a></p>";
+  seite += "<p><a href='/reset'>RESET</a></p>";
+
+
   if (luftfeuchtigkeit < 30 ) {
     seite += "<p>OBACHT: DIE LUFTFEUCHTIGKEIT IST ZU GERING!!!";
   }
@@ -182,7 +196,9 @@ void setup() {
   }
 
   // ---------- Webserver starten ----------
-  server.on("/", sendeSeite);   // Adresse "/" -> Funktion sendeSeite
+  server.on("/", sendeSeite);
+  server.on("/weiter", weiter);
+  server.on("/reset", reset);  // Adresse "/" -> Funktion sendeSeite
   server.begin();
 
   messen();
@@ -202,7 +218,7 @@ void loop() {
     delay(200);
   }
   if (menuIndex != letzterIndex) {
-    //zeigeWert(menuIndex);
+    zeigeAufDisplay(menuIndex);
     letzterIndex = menuIndex;
   }
   //Messung
