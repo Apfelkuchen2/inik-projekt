@@ -61,7 +61,7 @@ const int TASTER_ROT     = 4;   // zurueck
 
 int menuIndex   = 0;
 int letzterIndex = -1;
-
+String texteingabe;
 // ---------- Eingabe ----------
 sensors_event_t f, t;
 
@@ -77,11 +77,11 @@ void messen() {
   //}
 // ---------- Ausgabe 1: Display ----------
 void zeigeAufDisplay(int i) {
+  display.clearBuffer();
+  display.setFont(u8g2_font_6x10_tf);
+  display.setCursor(0, 10);
   switch(i){
   case 0:
-    display.clearBuffer();
-    display.setFont(u8g2_font_6x10_tf);
-    display.setCursor(0, 10);
     display.print("Temperatur: ");
     display.setCursor(0, 21);
     display.print(temperatur, 1);
@@ -89,9 +89,6 @@ void zeigeAufDisplay(int i) {
     break;
 
   case 1:
-    display.clearBuffer();
-    display.setFont(u8g2_font_6x10_tf);
-    display.setCursor(0, 10);
     display.print("Feuchtigkeit: ");
     display.setCursor(0, 21);
     display.print(luftfeuchtigkeit, 1);
@@ -99,13 +96,15 @@ void zeigeAufDisplay(int i) {
     break;
 
   case 2:
-    display.clearBuffer();
-    display.setFont(u8g2_font_6x10_tf);
-    display.setCursor(0, 10);
     display.print("Luftdruck: ");
     display.setCursor(0, 21);
     display.print(luftdruck, 1);
     display.print(" hPa");
+    break;
+  case 3:
+    display.print("Text: ");
+    display.setCursor(0, 21);
+    display.print(texteingabe);
     break;
   }
 
@@ -120,8 +119,14 @@ void zeigeAufDisplay(int i) {
 }
 
 // ---------- Ausgabe 2: Webseite ----------
+void nimmNachricht(){
+  menuIndex = 3;
+  texteingabe = server.arg("text");
+  server.sendHeader("Location", "/");
+  server.send(303);
+}
 void weiter() {
-  menuIndex = (menuIndex + 1) % 3;
+  menuIndex = (menuIndex + 1) % 4;
 
   server.sendHeader("Location", "/");
   server.send(303);
@@ -135,7 +140,7 @@ void sendeSeite() {
   String seite = "<!DOCTYPE html><html><head>";
   seite += "<meta charset='utf-8'>";
   seite += "<meta name='viewport' content='width=device-width'>";
-  seite += "<meta http-equiv='refresh' content='10'>";   // alle 10 s neu laden
+  seite += "<meta http-equiv='refresh' content='60'>";   // alle 60 s neu laden
   seite += "<title>IniK-Box</title></head><body>";
   seite += "<h1>Meine IniK-Box</h1>";
   seite += "<p>Temperatur: " + String(temperatur, 1) + " &deg;C</p>";
@@ -144,6 +149,8 @@ void sendeSeite() {
   seite += "</body></html>";
   seite += "<p><a href='/weiter'>Nächste Seite</a></p>";
   seite += "<p><a href='/reset'>RESET</a></p>";
+  seite += "<form action='/nachricht' method='post'><input name='text'maxlength='40'><button>Senden</button></form>";
+  seite += "<p>Zuletzt eingegeben: " + texteingabe + "</p>";
 
 
   if (luftfeuchtigkeit < 30 ) {
@@ -161,6 +168,7 @@ void setup() {
   pinMode(TASTER_SCHWARZ, INPUT_PULLUP);
   pinMode(TASTER_ROT, INPUT_PULLUP);
 
+  display.enableUTF8Print();
   display.begin();
   display.clearBuffer();
   display.setFont(u8g2_font_6x10_tf);
@@ -170,6 +178,7 @@ void setup() {
 
   if (!aht.begin())     Serial.println("AHT20 meldet sich nicht (0x38)");
   if (!bmp.begin(0x77)) Serial.println("BMP280 meldet sich nicht (0x77)");
+  
 
   // ---------- ins WLAN ----------
   WiFi.mode(WIFI_STA);
@@ -196,9 +205,10 @@ void setup() {
   }
 
   // ---------- Webserver starten ----------
-  server.on("/", sendeSeite);
+  server.on("/", sendeSeite); // Adresse "/" -> Funktion sendeSeite
   server.on("/weiter", weiter);
-  server.on("/reset", reset);  // Adresse "/" -> Funktion sendeSeite
+  server.on("/reset", reset);
+  server.on("/nachricht", HTTP_POST, nimmNachricht);  
   server.begin();
 
   messen();
@@ -209,7 +219,7 @@ void loop() {
   server.handleClient();       // Hat ein Browser angefragt? Dann antworten.
     //Menü switch
   if (digitalRead(TASTER_SCHWARZ) == LOW) {
-    menuIndex = (menuIndex + 1) % 3;
+    menuIndex = (menuIndex + 1) % 4;
     delay(200);
   }
 
